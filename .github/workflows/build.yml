@@ -8,7 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # ======== هذا هو الإصلاح الجديد - تثبيت Java 17 ========
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -16,14 +15,17 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.32.0'
           channel: 'stable'
           cache: true
 
-      - name: Fix Android folder
+      - name: Fix Android folder + Kotlin
         run: |
           rm -rf android
           flutter create . --project-name mahsabi --org com.mahsabi --platforms android
+          # تحديث نسخة Kotlin إلى نسخة حديثة متوافقة
+          sed -i "s/ext.kotlin_version = .*/ext.kotlin_version = '2.1.0'/" android/build.gradle
+          cat android/build.gradle
 
       - run: flutter pub get
       - run: flutter build apk --release
