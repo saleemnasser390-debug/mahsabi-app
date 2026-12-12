@@ -5,7 +5,7 @@ import 'maintenance_screen.dart';
 import 'inventory_screen.dart';
 // import 'inventory_screen.dart';
 // import 'customers_screen.dart';
-// import 'settings_screen.dart';
+ import 'settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -99,26 +99,20 @@ _menuButton(
     );
   },
 ),
-                  // 4. زر الإعدادات - لسه ما سويناه
                   _menuButton(
-                    context: context,
-                    title: 'إعدادات المحل',
-                    icon: Icons.settings,
-                    color: Colors.grey,
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('شاشة الإعدادات قريباً...')),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+  context: context,
+  title: 'إعدادات المحل',
+  icon: Icons.settings,
+  color: Colors.grey,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const SettingsScreen(),
       ),
     );
-  }
+  },
+),
 
   // ======== دالة الزر - لا تعدل عليها ========
   Widget _menuButton({
