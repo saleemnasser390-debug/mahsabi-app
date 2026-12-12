@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'sales_screen.dart';
 import 'maintenance_screen.dart';
-// بعدين بنضيف هنا باقي الشاشات
 import 'inventory_screen.dart';
-// import 'inventory_screen.dart';
-// import 'customers_screen.dart';
- import 'settings_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -23,105 +20,47 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            // ======== البطاقة العلوية - معلومات المحل ========
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(16),
-              ),
+              decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(16)),
               child: const Column(
                 children: [
-                  Text(
-                    'أهلاً بك في محاسبي 👋',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
+                  Text('أهلاً بك في محاسبي 👋', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                   SizedBox(height: 6),
-                  Text('مبيعات اليوم: 0 ريال  |  صيانة اليوم: 0 جهاز'),
+                  Text('إدارة محلك: مبيعات - صيانة - مخزون'),
                 ],
               ),
             ),
-
             const SizedBox(height: 20),
-
-            // ======== هنا أزرار التنقل - هذا هو المكان المهم ========
             Expanded(
               child: GridView.count(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 children: [
-                  // 1. زر المبيعات
-                  _menuButton(
-                    context: context,
-                    title: 'المبيعات',
-                    icon: Icons.shopping_cart,
-                    color: Colors.green,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const SalesScreen(),
-                        ),
-                      );
-                    },
-                  ),
-
-                  // 2. زر الصيانة
-                  _menuButton(
-                    context: context,
-                    title: 'الصيانة',
-                    icon: Icons.build,
-                    color: Colors.teal,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const MaintenanceScreen(),
-                        ),
-                      );
-                    },
-                  ),
-
-                  // 3. زر المخزون
-_menuButton(
-  context: context,
-  title: 'المخزون',
-  icon: Icons.inventory,
-  color: Colors.orange,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const InventoryScreen(),
+                  _menuButton(context, 'المبيعات', Icons.shopping_cart, Colors.green, () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const SalesScreen()));
+                  }),
+                  _menuButton(context, 'الصيانة', Icons.build, Colors.teal, () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen()));
+                  }),
+                  _menuButton(context, 'المخزون', Icons.inventory, Colors.orange, () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryScreen()));
+                  }),
+                  _menuButton(context, 'إعدادات المحل', Icons.settings, Colors.grey, () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                  }),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
-  },
-),
-                  _menuButton(
-  context: context,
-  title: 'إعدادات المحل',
-  icon: Icons.settings,
-  color: Colors.grey,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const SettingsScreen(),
-      ),
-    );
-  },
-),
+  }
 
-  // ======== دالة الزر - لا تعدل عليها ========
-  Widget _menuButton({
-    required BuildContext context,
-    required String title,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
+  Widget _menuButton(BuildContext context, String title, IconData icon, Color color, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
       child: Card(
