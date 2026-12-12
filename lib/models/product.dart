@@ -1,12 +1,12 @@
 class Product {
   final int id;
   final String name;
-  final String category; // جوالات، قطع غيار، اكسسوارات...
+  final String category;
   final String barcode;
   double buyPrice;
   double sellPrice;
   int stock;
-  int minStock; // تنبيه عند الوصول له
+  int minStock;
 
   Product({
     required this.id,
