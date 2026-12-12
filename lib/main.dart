@@ -23,7 +23,6 @@ class MahsabiApp extends StatelessWidget {
       ],
       theme: ThemeData(
         primarySwatch: Colors.blue,
-        fontFamily: 'Cairo',
         useMaterial3: true,
       ),
       home: const HomeScreen(),
