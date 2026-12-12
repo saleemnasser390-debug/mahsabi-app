@@ -23,9 +23,7 @@ jobs:
         run: |
           rm -rf android
           flutter create . --project-name mahsabi --org com.mahsabi --platforms android
-          # تحديث نسخة Kotlin إلى نسخة حديثة متوافقة
           sed -i "s/ext.kotlin_version = .*/ext.kotlin_version = '2.1.0'/" android/build.gradle
-          cat android/build.gradle
 
       - run: flutter pub get
       - run: flutter build apk --release
