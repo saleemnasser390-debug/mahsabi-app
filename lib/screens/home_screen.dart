@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'sales_screen.dart';
 import 'maintenance_screen.dart';
 // بعدين بنضيف هنا باقي الشاشات
+import 'inventory_screen.dart';
 // import 'inventory_screen.dart';
 // import 'customers_screen.dart';
 // import 'settings_screen.dart';
@@ -83,19 +84,21 @@ class HomeScreen extends StatelessWidget {
                     },
                   ),
 
-                  // 3. زر المخزون - لسه ما سويناه
-                  _menuButton(
-                    context: context,
-                    title: 'المخزون',
-                    icon: Icons.inventory,
-                    color: Colors.orange,
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('شاشة المخزون قريباً...')),
-                      );
-                    },
-                  ),
-
+                  // 3. زر المخزون
+_menuButton(
+  context: context,
+  title: 'المخزون',
+  icon: Icons.inventory,
+  color: Colors.orange,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const InventoryScreen(),
+      ),
+    );
+  },
+),
                   // 4. زر الإعدادات - لسه ما سويناه
                   _menuButton(
                     context: context,
