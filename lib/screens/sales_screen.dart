@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_data.dart';
 
 class SalesScreen extends StatefulWidget {
   const SalesScreen({super.key});
@@ -7,13 +8,8 @@ class SalesScreen extends StatefulWidget {
 }
 
 class _SalesScreenState extends State<SalesScreen> {
-  final List<Map<String, dynamic>> products = [
-    {'name': 'شاحن سامسونج', 'price': 5000, 'qty': 0},
-    {'name': 'سماعة بلوتوث', 'price': 12000, 'qty': 0},
-    {'name': 'كفر ايفون', 'price': 3500, 'qty': 0},
-  ];
-
-  final List<String> invoices = [];
+  List<Map<String, dynamic>> get products => AppData.saleProducts;
+  List<String> get invoices => AppData.invoices;
 
   int get total => products.fold(0, (s, p) => s + (p['price'] as int) * (p['qty'] as int));
 
@@ -34,7 +30,7 @@ class _SalesScreenState extends State<SalesScreen> {
           ElevatedButton(
             onPressed: () {
               if (nameCtrl.text.isEmpty) return;
-              setState(() => products.add({'name': nameCtrl.text, 'price': int.tryParse(priceCtrl.text) ?? 0, 'qty': 1}));
+              setState(() => AppData.saleProducts.add({'name': nameCtrl.text, 'price': int.tryParse(priceCtrl.text) ?? 0, 'qty': 1}));
               Navigator.pop(context);
             },
             child: const Text('إضافة')),
@@ -51,7 +47,7 @@ class _SalesScreenState extends State<SalesScreen> {
     final invoiceNo = invoices.length + 1;
     final itemsText = products.where((p) => p['qty'] > 0).map((p) => '${p['name']} x${p['qty']}').join(' - ');
     setState(() {
-      invoices.insert(0, 'فاتورة #$invoiceNo - $total ريال\n$itemsText');
+      AppData.invoices.insert(0, 'فاتورة #$invoiceNo - $total ريال\n$itemsText');
       for (var p in products) { p['qty'] = 0; }
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم حفظ فاتورة #$invoiceNo ✅ - $total ريال')));
