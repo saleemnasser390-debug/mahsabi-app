@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_data.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -7,11 +8,7 @@ class InventoryScreen extends StatefulWidget {
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
-  final List<Map<String, dynamic>> items = [
-    {'name': 'شاحن سامسونج', 'stock': 24, 'price': '5000'},
-    {'name': 'سماعة بلوتوث', 'stock': 8, 'price': '12000'},
-    {'name': 'كفر ايفون', 'stock': 2, 'price': '3500'},
-  ];
+  List<Map<String, dynamic>> get items => AppData.inventory;
 
   void _addProduct() {
     final nameCtrl = TextEditingController();
@@ -38,7 +35,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             onPressed: () {
               if (nameCtrl.text.isEmpty || priceCtrl.text.isEmpty) return;
               setState(() {
-                items.add({
+                AppData.inventory.add({
                   'name': nameCtrl.text,
                   'price': priceCtrl.text,
                   'stock': int.tryParse(stockCtrl.text) ?? 0,
@@ -82,7 +79,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                       Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: low ? Colors.red.withOpacity(0.12) : Colors.green.withOpacity(0.12), borderRadius: BorderRadius.circular(20)), child: Text(low ? 'قليل! ${item['stock']}' : 'متوفر ${item['stock']}', style: TextStyle(color: low ? Colors.red : Colors.green, fontWeight: FontWeight.bold))),
                       IconButton(
                         icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () => setState(() => items.removeAt(i)),
+                        onPressed: () => setState(() => AppData.inventory.removeAt(i)),
                       ),
                     ],
                   ),
