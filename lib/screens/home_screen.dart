@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'sales_screen.dart';
+import 'maintenance_screen.dart';
+import 'inventory_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -13,7 +17,8 @@ class HomeScreen extends StatelessWidget {
         title: Row(
           children: [
             Container(
-              width: 45, height: 45,
+              width: 45,
+              height: 45,
               decoration: BoxDecoration(
                 color: Colors.blue.shade800,
                 borderRadius: BorderRadius.circular(13),
@@ -24,8 +29,17 @@ class HomeScreen extends StatelessWidget {
             const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('نجم الجملة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.black)),
-                Text('أهلاً فيك، نورت المحل 👋', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Text(
+                  'نجم الجملة',
+                  style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black),
+                ),
+                Text(
+                  'أهلاً فيك، نورت المحل 👋',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
               ],
             ),
           ],
@@ -33,7 +47,13 @@ class HomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings, color: Colors.black54),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const SettingsScreen()),
+              );
+            },
           ),
         ],
       ),
@@ -53,15 +73,23 @@ class HomeScreen extends StatelessWidget {
                 ),
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
-                  BoxShadow(color: Colors.blue.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8)),
+                  BoxShadow(
+                      color: Colors.blue.withOpacity(0.3),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8)),
                 ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
-                  Text('مبيعات اليوم', style: TextStyle(color: Colors.white70, fontSize: 14)),
+                  Text('مبيعات اليوم',
+                      style: TextStyle(color: Colors.white70, fontSize: 14)),
                   SizedBox(height: 6),
-                  Text('125,000 ريال', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
+                  Text('125,000 ريال',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold)),
                   SizedBox(height: 12),
                   Row(
                     children: [
@@ -86,10 +114,58 @@ class HomeScreen extends StatelessWidget {
               mainAxisSpacing: 14,
               childAspectRatio: 1.15,
               children: [
-                _MenuCard(title: 'المبيعات', subtitle: 'بيع جديد + فاتورة', icon: Icons.point_of_sale, color: Colors.green),
-                _MenuCard(title: 'الصيانة', subtitle: 'استلام وتسليم', icon: Icons.build, color: Colors.orange),
-                _MenuCard(title: 'المخزون', subtitle: 'البضاعة المتبقية', icon: Icons.inventory_2, color: Colors.purple),
-                _MenuCard(title: 'الديون', subtitle: 'من عليه فلوس؟', icon: Icons.people, color: Colors.red),
+                _MenuCard(
+                  title: 'المبيعات',
+                  subtitle: 'بيع جديد + فاتورة',
+                  icon: Icons.point_of_sale,
+                  color: Colors.green,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SalesScreen()),
+                    );
+                  },
+                ),
+                _MenuCard(
+                  title: 'الصيانة',
+                  subtitle: 'استلام وتسليم',
+                  icon: Icons.build,
+                  color: Colors.orange,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const MaintenanceScreen()),
+                    );
+                  },
+                ),
+                _MenuCard(
+                  title: 'المخزون',
+                  subtitle: 'البضاعة المتبقية',
+                  icon: Icons.inventory_2,
+                  color: Colors.purple,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const InventoryScreen()),
+                    );
+                  },
+                ),
+                _MenuCard(
+                  title: 'الديون',
+                  subtitle: 'من عليه فلوس؟',
+                  icon: Icons.people,
+                  color: Colors.red,
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content:
+                              Text('شاشة الديون بنسويها بعدين 😉')),
+                    );
+                  },
+                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -99,13 +175,22 @@ class HomeScreen extends StatelessWidget {
               width: double.infinity,
               height: 55,
               child: ElevatedButton.icon(
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const SalesScreen()),
+                  );
+                },
                 icon: const Icon(Icons.add),
-                label: const Text('بيع سريع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                label: const Text('بيع سريع',
+                    style: TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.blue.shade800,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                 ),
               ),
             ),
@@ -117,41 +202,69 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _MiniStat extends StatelessWidget {
-  final String label; final String value;
+  final String label;
+  final String value;
   const _MiniStat({required this.label, required this.value});
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(10)),
-      child: Column(children: [
-        Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
-      ]),
+      decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(10)),
+      child: Column(
+        children: [
+          Text(value,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.bold)),
+          Text(label,
+              style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        ],
+      ),
     );
   }
 }
 
 class _MenuCard extends StatelessWidget {
-  final String title; final String subtitle; final IconData icon; final Color color;
-  const _MenuCard({required this.title, required this.subtitle, required this.icon, required this.color});
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  const _MenuCard(
+      {required this.title,
+      required this.subtitle,
+      required this.icon,
+      required this.color,
+      required this.onTap});
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 48, height: 48,
-            decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: color, size: 26),
-          ),
-          const Spacer(),
-          Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-        ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                  color: color.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: color, size: 26),
+            ),
+            const Spacer(),
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.bold)),
+            Text(subtitle,
+                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          ],
+        ),
       ),
     );
   }
