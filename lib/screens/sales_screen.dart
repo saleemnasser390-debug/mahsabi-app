@@ -28,9 +28,10 @@ class _SalesScreenState extends State<SalesScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               if (nameCtrl.text.isEmpty) return;
               setState(() => AppData.saleProducts.add({'name': nameCtrl.text, 'price': int.tryParse(priceCtrl.text) ?? 0, 'qty': 1}));
+              await AppData.save();
               Navigator.pop(context);
             },
             child: const Text('إضافة')),
@@ -39,7 +40,7 @@ class _SalesScreenState extends State<SalesScreen> {
     );
   }
 
-  void _finishSale() {
+  void _finishSale() async {
     if (total == 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر منتج أولاً')));
       return;
@@ -50,6 +51,7 @@ class _SalesScreenState extends State<SalesScreen> {
       AppData.invoices.insert(0, 'فاتورة #$invoiceNo - $total ريال\n$itemsText');
       for (var p in products) { p['qty'] = 0; }
     });
+    await AppData.save();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم حفظ فاتورة #$invoiceNo ✅ - $total ريال')));
   }
 
