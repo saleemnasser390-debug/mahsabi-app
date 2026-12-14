@@ -12,6 +12,9 @@ class _SalesScreenState extends State<SalesScreen> {
   Map<String, int> selectedPrice = {};
   String search = '';
   String selectedGroupFilter = 'الكل';
+  String mode = 'sale'; // sale أو return
+  int selectedInvoiceIndex = -1;
+  Map<String, int> returnQty = {};
 
   static List<Map<String, String>> groups = [
     {'code': '01', 'name': 'جوالات'},
@@ -54,6 +57,22 @@ class _SalesScreenState extends State<SalesScreen> {
   }
 
   int get totalItems => selectedQty.values.fold(0, (a, b) => a + b);
+
+  Map<String, dynamic>? get selectedInvoice {
+    if (selectedInvoiceIndex < 0 || selectedInvoiceIndex >= AppData.saleInvoicesDetail.length) return null;
+    return AppData.saleInvoicesDetail[selectedInvoiceIndex];
+  }
+
+  int get totalRefund {
+    final inv = selectedInvoice;
+    if (inv == null) return 0;
+    int sum = 0;
+    for (var it in inv['items']) {
+      final q = returnQty[it['code'].toString()] ?? 0;
+      sum += q * (it['price'] as int);
+    }
+    return sum;
+  }
 
   void _editPrice(Map p) {
     final code = p['code'].toString();
@@ -178,6 +197,52 @@ class _SalesScreenState extends State<SalesScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم البيع $total ريال - $paymentText')));
   }
+
+  Future<void> _doReturn() async {
+    final inv = selectedInvoice;
+    if (inv == null || totalRefund == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر فاتورة وكمية المرتجع أولاً')));
+      return;
+    }
+    final ok = await showDialog<bool>(context: context, builder: (_) => AlertDialog(
+      title: const Text('تأكيد المرتجع', style: TextStyle(fontWeight: FontWeight.bold)),
+      content: Text('بترجع $totalRefund ريال للزبون؟\nبترجع البضاعة للمخزون'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+        ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.orange), onPressed: () => Navigator.pop(context, true), child: const Text('أيوه، إرجاع')),
+      ],
+    ));
+    if (ok != true) return;
+    String itemsText = '';
+    for (var it in inv['items']) {
+      final code = it['code'].toString();
+      final q = returnQty[code] ?? 0;
+      if (q > 0) {
+        final pIdx = AppData.inventory.indexWhere((p) => p['code'].toString() == code);
+        if (pIdx != -1) AppData.inventory[pIdx]['stock'] = (int.tryParse(AppData.inventory[pIdx]['stock'].toString()) ?? 0) + q;
+        it['qty'] = (it['qty'] as int) - q;
+        itemsText += '[${it['code']}] ${it['name']} x$q - ';
+      }
+    }
+    (inv['items'] as List).removeWhere((it) => (it['qty'] as int) <= 0);
+    if (inv['paymentType'] == 'نقدي') {
+      final idx = AppData.accountsList.indexWhere((a) => a['type'] == 'daily_cash');
+      if (idx != -1) AppData.accountsList[idx]['balance'] = (AppData.accountsList[idx]['balance'] as int) - totalRefund;
+    } else {
+      final idx = AppData.accountsList.indexWhere((a) => a['name'].toString() == inv['accountName'].toString());
+      if (idx != -1) AppData.accountsList[idx]['balance'] = (AppData.accountsList[idx]['balance'] as int) - totalRefund;
+    }
+    int newTotal = 0;
+    for (var it in inv['items']) newTotal += (it['qty'] as int) * (it['price'] as int);
+    inv['total'] = newTotal;
+    setState(() {
+      AppData.invoices.insert(0, 'مردود مبيعات - فاتورة #${inv['no']} - رجع $totalRefund ريال\n$itemsText');
+      returnQty.clear();
+    });
+    await AppData.save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم المرتجع - رجع $totalRefund ريال - دخل المخزون')));
+  }
     void _editInvoice(int index) {
     if (index >= AppData.saleInvoicesDetail.length) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('هذه الفاتورة قديمة، ما تقدر تعدلها')));
@@ -273,47 +338,96 @@ class _SalesScreenState extends State<SalesScreen> {
     @override
   Widget build(BuildContext context) {
     final list = filtered;
+    final inv = selectedInvoice;
+    final isReturn = mode == 'return';
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(title: const Text('المبيعات', style: TextStyle(fontWeight: FontWeight.bold)), centerTitle: true, backgroundColor: Colors.white, foregroundColor: Colors.black, elevation: 0),
       body: Column(children: [
-        Padding(padding: const EdgeInsets.all(12), child: TextField(decoration: InputDecoration(hintText: 'ابحث بالاسم أو بالكود... مثال: 02-001', prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), fillColor: Colors.white, filled: true), onChanged: (v) => setState(() => search = v))),
-        SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), child: Row(children: ['الكل', ...groups.map((g) => g['code']!)].map((f) {
-          final selected = selectedGroupFilter == f;
-          final label = f == 'الكل' ? 'الكل' : '${f} - ${groupNameOf(f)}';
-          return Padding(padding: const EdgeInsets.only(left: 6), child: ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => setState(() => selectedGroupFilter = f), selectedColor: Colors.blue.shade800, labelStyle: TextStyle(color: selected ? Colors.white : Colors.black)));
-        }).toList())),
-        const SizedBox(height: 8),
-        if (AppData.saleInvoicesDetail.isNotEmpty)
-          Container(height: 80, padding: const EdgeInsets.symmetric(horizontal: 16), child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: AppData.saleInvoicesDetail.length, itemBuilder: (context, i) {
-            final inv = AppData.saleInvoicesDetail[i];
-            return InkWell(onTap: () => _editInvoice(i), child: Container(width: 260, margin: const EdgeInsets.only(left: 10), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue.shade200)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('فاتورة #${inv['no']} - ${inv['total']} ريال - اضغط للتعديل', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)), Text('${(inv['items'] as List).map((e) => e['name']).join(', ')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.grey))])));
-          })),
-        Expanded(child: AppData.inventory.isEmpty ? const Center(child: Text('المخزون فاضي\nروح المشتريات وأضف بضاعة أولاً', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey))) : list.isEmpty ? const Center(child: Text('لا يوجد صنف بهذا البحث', style: TextStyle(color: Colors.grey))) : ListView.builder(padding: const EdgeInsets.all(16), itemCount: list.length, itemBuilder: (context, i) {
-          final p = list[i];
-          final code = p['code']?.toString() ?? '';
-          final stock = int.tryParse(p['stock'].toString()) ?? 0;
-          final qty = selectedQty[code] ?? 0;
-          final outOfStock = stock == 0;
-          final isLoss = qty > 0 && priceOf(p) < buyPriceOf(p);
-          return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: isLoss ? Border.all(color: Colors.red, width: 1.5) : outOfStock ? Border.all(color: Colors.red.shade200) : null), child: Column(children: [
-            Row(children: [
-              Container(width: 65, height: 55, decoration: BoxDecoration(color: outOfStock ? Colors.red.withOpacity(0.1) : Colors.green.withOpacity(0.12), borderRadius: BorderRadius.circular(12)), child: Center(child: Text(code, style: TextStyle(fontWeight: FontWeight.bold, color: outOfStock ? Colors.red : Colors.green, fontSize: 13)))),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(p['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                Text('${groupNameOf(p['groupCode']?.toString())} - شراء: ${buyPriceOf(p)} ريال', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                Text(outOfStock ? 'نفذت الكمية!' : 'متوفر: $stock', style: TextStyle(color: outOfStock ? Colors.red : Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
-                if (isLoss) const Text('السعر أقل من الشراء!', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
-              ])),
-              InkWell(onTap: () => setState(() { if (qty > 0) selectedQty[code] = qty - 1; }), child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.grey.shade200, shape: BoxShape.circle), child: const Icon(Icons.remove, size: 18))),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('$qty', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-              InkWell(onTap: () { if (qty >= stock) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ما عندك إلا $stock من ${p['name']}'))); return; } setState(() => selectedQty[code] = qty + 1); }, child: Container(padding: const EdgeInsets.all(6), decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle), child: const Icon(Icons.add, size: 18, color: Colors.white))),
+        // زرين: بيع / مردود
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              Expanded(child: InkWell(onTap: () => setState(() => mode = 'sale'), child: Container(padding: const EdgeInsets.symmetric(vertical: 12), decoration: BoxDecoration(color: !isReturn ? Colors.blue.shade800 : Colors.transparent, borderRadius: BorderRadius.circular(10)), child: Text('فاتورة بيع جديدة', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: !isReturn ? Colors.white : Colors.black))))),
+              Expanded(child: InkWell(onTap: () => setState(() => mode = 'return'), child: Container(padding: const EdgeInsets.symmetric(vertical: 12), decoration: BoxDecoration(color: isReturn ? Colors.orange.shade800 : Colors.transparent, borderRadius: BorderRadius.circular(10)), child: Text('فاتورة مردود جديدة', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: isReturn ? Colors.white : Colors.black))))),
             ]),
-            if (qty > 0) Padding(padding: const EdgeInsets.only(top: 10), child: InkWell(onTap: () => _editPrice(p), child: Container(width: double.infinity, padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: isLoss ? Colors.red.shade50 : Colors.blue.shade50, borderRadius: BorderRadius.circular(10)), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('سعر البيع: ${priceOf(p)} ريال', style: TextStyle(fontWeight: FontWeight.bold, color: isLoss ? Colors.red : Colors.blue.shade800)), const Row(children: [Text('اضغط للتعديل', style: TextStyle(fontSize: 12, color: Colors.grey)), Icon(Icons.edit, size: 16, color: Colors.grey)])])))),
-          ]));
-        })),
-        Container(padding: const EdgeInsets.all(16), decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), Text('$total ريال', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue.shade800))]), const SizedBox(height: 12), SizedBox(width: double.infinity, height: 55, child: ElevatedButton.icon(onPressed: _showPaymentDialog, icon: const Icon(Icons.receipt_long), label: const Text('إتمام البيع + اختر الدفع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade800, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))))])),
+          ),
+        ),
+        if (!isReturn) ...[
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: TextField(decoration: InputDecoration(hintText: 'ابحث بالاسم أو بالكود... مثال: 02-001', prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), fillColor: Colors.white, filled: true), onChanged: (v) => setState(() => search = v))),
+          const SizedBox(height: 8),
+          SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), child: Row(children: ['الكل', ...groups.map((g) => g['code']!)].map((f) {
+            final selected = selectedGroupFilter == f;
+            final label = f == 'الكل' ? 'الكل' : '${f} - ${groupNameOf(f)}';
+            return Padding(padding: const EdgeInsets.only(left: 6), child: ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => setState(() => selectedGroupFilter = f), selectedColor: Colors.blue.shade800, labelStyle: TextStyle(color: selected ? Colors.white : Colors.black)));
+          }).toList())),
+          const SizedBox(height: 8),
+          if (AppData.saleInvoicesDetail.isNotEmpty)
+            Container(height: 80, padding: const EdgeInsets.symmetric(horizontal: 16), child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: AppData.saleInvoicesDetail.length, itemBuilder: (context, i) {
+              final invoice = AppData.saleInvoicesDetail[i];
+              return InkWell(onTap: () => _editInvoice(i), child: Container(width: 260, margin: const EdgeInsets.only(left: 10), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue.shade200)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('فاتورة #${invoice['no']} - ${invoice['total']} ريال - اضغط للتعديل', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)), Text('${(invoice['items'] as List).map((e) => e['name']).join(', ')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.grey))])));
+            })),
+          Expanded(child: AppData.inventory.isEmpty ? const Center(child: Text('المخزون فاضي\nروح المشتريات وأضف بضاعة أولاً', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey))) : list.isEmpty ? const Center(child: Text('لا يوجد صنف بهذا البحث', style: TextStyle(color: Colors.grey))) : ListView.builder(padding: const EdgeInsets.all(16), itemCount: list.length, itemBuilder: (context, i) {
+            final p = list[i];
+            final code = p['code']?.toString() ?? '';
+            final stock = int.tryParse(p['stock'].toString()) ?? 0;
+            final qty = selectedQty[code] ?? 0;
+            final outOfStock = stock == 0;
+            final isLoss = qty > 0 && priceOf(p) < buyPriceOf(p);
+            return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: isLoss ? Border.all(color: Colors.red, width: 1.5) : outOfStock ? Border.all(color: Colors.red.shade200) : null), child: Column(children: [
+              Row(children: [
+                Container(width: 65, height: 55, decoration: BoxDecoration(color: outOfStock ? Colors.red.withOpacity(0.1) : Colors.green.withOpacity(0.12), borderRadius: BorderRadius.circular(12)), child: Center(child: Text(code, style: TextStyle(fontWeight: FontWeight.bold, color: outOfStock ? Colors.red : Colors.green, fontSize: 13)))),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text('${groupNameOf(p['groupCode']?.toString())} - شراء: ${buyPriceOf(p)} ريال', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                  Text(outOfStock ? 'نفذت الكمية!' : 'متوفر: $stock', style: TextStyle(color: outOfStock ? Colors.red : Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
+                  if (isLoss) const Text('السعر أقل من الشراء!', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
+                ])),
+                InkWell(onTap: () => setState(() { if (qty > 0) selectedQty[code] = qty - 1; }), child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.grey.shade200, shape: BoxShape.circle), child: const Icon(Icons.remove, size: 18))),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('$qty', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+                InkWell(onTap: () { if (qty >= stock) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ما عندك إلا $stock من ${p['name']}'))); return; } setState(() => selectedQty[code] = qty + 1); }, child: Container(padding: const EdgeInsets.all(6), decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle), child: const Icon(Icons.add, size: 18, color: Colors.white))),
+              ]),
+              if (qty > 0) Padding(padding: const EdgeInsets.only(top: 10), child: InkWell(onTap: () => _editPrice(p), child: Container(width: double.infinity, padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: isLoss ? Colors.red.shade50 : Colors.blue.shade50, borderRadius: BorderRadius.circular(10)), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('سعر البيع: ${priceOf(p)} ريال', style: TextStyle(fontWeight: FontWeight.bold, color: isLoss ? Colors.red : Colors.blue.shade800)), const Row(children: [Text('اضغط للتعديل', style: TextStyle(fontSize: 12, color: Colors.grey)), Icon(Icons.edit, size: 16, color: Colors.grey)])])))),
+            ]));
+          })),
+          Container(padding: const EdgeInsets.all(16), decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), Text('$total ريال', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue.shade800))]), const SizedBox(height: 12), SizedBox(width: double.infinity, height: 55, child: ElevatedButton.icon(onPressed: _showPaymentDialog, icon: const Icon(Icons.receipt_long), label: const Text('إتمام البيع + اختر الدفع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade800, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))))])),
+        ],
+        if (isReturn) ...[
+          Container(padding: const EdgeInsets.all(10), color: Colors.orange.shade50, child: const Text('اختر فاتورة بيع، واختر الكمية اللي رجعها الزبون', textAlign: TextAlign.center, style: TextStyle(color: Colors.brown, fontSize: 13))),
+          if (AppData.saleInvoicesDetail.isEmpty)
+            const Expanded(child: Center(child: Text('ما عندك فواتير بيع بعد', style: TextStyle(color: Colors.grey))))
+          else ...[
+            SizedBox(height: 110, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(12), itemCount: AppData.saleInvoicesDetail.length, itemBuilder: (context, i) {
+              final invoice = AppData.saleInvoicesDetail[i];
+              final sel = selectedInvoiceIndex == i;
+              return InkWell(onTap: () => setState(() { selectedInvoiceIndex = i; returnQty.clear(); }), child: Container(width: 220, margin: const EdgeInsets.only(left: 10), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: sel ? Colors.orange.shade800 : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? Colors.orange.shade800 : Colors.grey.shade300)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('فاتورة #${invoice['no']} - ${invoice['total']} ريال', style: TextStyle(fontWeight: FontWeight.bold, color: sel ? Colors.white : Colors.black)), Text('${invoice['paymentType']} - ${invoice['accountName']}', style: TextStyle(color: sel ? Colors.white70 : Colors.grey, fontSize: 12)), Text('${(invoice['items'] as List).map((e) => e['name']).join(', ')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: sel ? Colors.white70 : Colors.grey, fontSize: 11))])));
+            })),
+            if (inv != null)
+              Expanded(child: ListView.builder(padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: (inv['items'] as List).length, itemBuilder: (context, i) {
+                final it = inv['items'][i];
+                final code = it['code'].toString();
+                final maxQty = it['qty'] as int;
+                final q = returnQty[code] ?? 0;
+                return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), child: Row(children: [
+                  Container(width: 60, height: 50, decoration: BoxDecoration(color: Colors.orange.withOpacity(0.12), borderRadius: BorderRadius.circular(12)), child: Center(child: Text(code, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orange, fontSize: 12)))),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(it['name'].toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), Text('سعر البيع: ${it['price']} ريال - اشترى: $maxQty', style: const TextStyle(color: Colors.grey, fontSize: 12))])),
+                  InkWell(onTap: () => setState(() { if (q > 0) returnQty[code] = q - 1; }), child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.grey.shade200, shape: BoxShape.circle), child: const Icon(Icons.remove, size: 18))),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('$q', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+                  InkWell(onTap: () { if (q >= maxQty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('الزبون اشترى $maxQty بس'))); return; } setState(() => returnQty[code] = q + 1); }, child: Container(padding: const EdgeInsets.all(6), decoration: const BoxDecoration(color: Colors.orange, shape: BoxShape.circle), child: const Icon(Icons.add, size: 18, color: Colors.white))),
+                ]));
+              })),
+            Container(padding: const EdgeInsets.all(16), decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))), child: Column(children: [
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('إجمالي المرتجع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), Text('$totalRefund ريال', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.orange.shade800))]),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, height: 55, child: ElevatedButton.icon(onPressed: _doReturn, icon: const Icon(Icons.undo), label: const Text('إتمام المرتجع + إرجاع للمخزون', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)), style: ElevatedButton.styleFrom(backgroundColor: Colors.orange.shade800, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))))),
+            ])),
+          ],
+        ],
       ]),
     );
   }
