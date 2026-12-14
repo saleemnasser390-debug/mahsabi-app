@@ -6,6 +6,7 @@ import 'settings_screen.dart';
 import 'debts_screen.dart';
 import 'accounts_screen.dart';
 import 'customers_screen.dart';
+import 'purchases_screen.dart';
 import 'app_data.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -92,8 +93,9 @@ class _HomeScreenState extends State<HomeScreen> {
               childAspectRatio: 1.15,
               children: [
                 _MenuCard(title: 'المبيعات', subtitle: 'بيع جديد + فاتورة', icon: Icons.point_of_sale, color: Colors.green, onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const SalesScreen())); setState(() {}); }),
+                _MenuCard(title: 'المشتريات', subtitle: 'شراء بضاعة للمخزون', icon: Icons.shopping_cart, color: Colors.orange, onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const PurchasesScreen())); setState(() {}); }),
                 _MenuCard(title: 'الحسابات', subtitle: 'بنوك - موردين - صناديق', icon: Icons.account_balance, color: Colors.blue, onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountsScreen())); setState(() {}); }),
-                _MenuCard(title: 'الصيانة', subtitle: 'استلام وتسليم', icon: Icons.build, color: Colors.orange, onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen())); setState(() {}); }),
+                _MenuCard(title: 'الصيانة', subtitle: 'استلام وتسليم', icon: Icons.build, color: Colors.deepOrange, onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen())); setState(() {}); }),
                 _MenuCard(title: 'المخزون', subtitle: 'البضاعة المتبقية', icon: Icons.inventory_2, color: Colors.purple, onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryScreen())); setState(() {}); }),
                 _MenuCard(title: 'الديون', subtitle: debtsTotal == 0 ? 'من عليه فلوس؟' : '$debtsTotal ريال', icon: Icons.people, color: Colors.red, onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const DebtsScreen())); setState(() {}); }),
                 _MenuCard(title: 'الزبائن', subtitle: 'قائمة الزبائن', icon: Icons.group, color: Colors.teal, onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomersScreen())); setState(() {}); }),
