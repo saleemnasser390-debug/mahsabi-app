@@ -32,7 +32,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               if (nameCtrl.text.isEmpty || priceCtrl.text.isEmpty) return;
               setState(() {
                 AppData.inventory.add({
@@ -41,6 +41,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   'stock': int.tryParse(stockCtrl.text) ?? 0,
                 });
               });
+              await AppData.save();
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تمت إضافة ${nameCtrl.text} ✅')));
             },
@@ -79,7 +80,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
                       Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: low ? Colors.red.withOpacity(0.12) : Colors.green.withOpacity(0.12), borderRadius: BorderRadius.circular(20)), child: Text(low ? 'قليل! ${item['stock']}' : 'متوفر ${item['stock']}', style: TextStyle(color: low ? Colors.red : Colors.green, fontWeight: FontWeight.bold))),
                       IconButton(
                         icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () => setState(() => AppData.inventory.removeAt(i)),
+                        onPressed: () async {
+                          setState(() => AppData.inventory.removeAt(i));
+                          await AppData.save();
+                        },
                       ),
                     ],
                   ),
