@@ -7,6 +7,8 @@ class AppData {
   static List<String> invoices = [];
   static List<Map<String, dynamic>> maintenanceList = [];
   static List<Map<String, dynamic>> debtsList = [];
+  // فواتير البيع التفصيلية - عشان نقدر نعدل عليها بعدين
+  static List<Map<String, dynamic>> saleInvoicesDetail = [];
 
   // الحسابات
   // balance: موجب = مدين (لك عنده)، سالب = دائن (عليك له)
@@ -24,6 +26,7 @@ class AppData {
     await prefs.setString('debts', jsonEncode(debtsList));
     await prefs.setString('accounts', jsonEncode(accountsList));
     await prefs.setString('saleProducts', jsonEncode(saleProducts));
+    await prefs.setString('saleInvoicesDetail', jsonEncode(saleInvoicesDetail));
   }
 
   static Future<void> load() async {
@@ -45,6 +48,9 @@ class AppData {
     }
     if (prefs.containsKey('saleProducts')) {
       saleProducts = List<Map<String, dynamic>>.from(jsonDecode(prefs.getString('saleProducts')!));
+    }
+    if (prefs.containsKey('saleInvoicesDetail')) {
+      saleInvoicesDetail = List<Map<String, dynamic>>.from(jsonDecode(prefs.getString('saleInvoicesDetail')!));
     }
   }
 
