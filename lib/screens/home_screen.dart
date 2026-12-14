@@ -3,6 +3,7 @@ import 'sales_screen.dart';
 import 'maintenance_screen.dart';
 import 'inventory_screen.dart';
 import 'settings_screen.dart';
+import 'debts_screen.dart';
 import 'app_data.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -28,6 +29,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int get invoiceCount => AppData.invoices.length;
   int get productCount => AppData.inventory.length;
+  int get maintenanceCount => AppData.maintenanceList.length;
+  int get debtsTotal => AppData.debtsList.fold(0, (s, d) => s + (int.tryParse(d['amount'].toString()) ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 12),
                       _MiniStat(label: 'منتجات', value: '$productCount'),
                       const SizedBox(width: 12),
-                      _MiniStat(label: 'صيانة', value: '0'),
+                      _MiniStat(label: 'صيانة', value: '$maintenanceCount'),
                     ],
                   ),
                 ],
@@ -147,12 +150,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
                 _MenuCard(
-                  title: 'الديون', subtitle: 'من عليه فلوس؟',
+                  title: 'الديون', subtitle: debtsTotal == 0 ? 'من عليه فلوس؟' : '$debtsTotal ريال',
                   icon: Icons.people, color: Colors.red,
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('شاشة الديون بنسويها بعدين 😉')),
-                    );
+                  onTap: () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const DebtsScreen()));
+                    setState(() {});
                   },
                 ),
               ],
