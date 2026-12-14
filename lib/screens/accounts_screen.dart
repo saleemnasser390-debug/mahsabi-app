@@ -98,6 +98,36 @@ class _AccountsScreenState extends State<AccountsScreen> {
     );
   }
 
+  // ===== ترحيل اليومية للرئيسي =====
+  Future<void> _transferDailyToMain() async {
+    final dailyIdx = AppData.accountsList.indexWhere((a) => a['type'] == 'daily_cash');
+    final mainIdx = AppData.accountsList.indexWhere((a) => a['type'] == 'main_cash');
+    if (dailyIdx == -1 || mainIdx == -1) return;
+    final int dailyBal = AppData.accountsList[dailyIdx]['balance'] as int;
+    if (dailyBal == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('صندوق اليومية فاضي، ما فيه شي يترحل')));
+      return;
+    }
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('ترحيل اليومية؟'),
+        content: Text('بتنقل $dailyBal ريال من صندوق اليومية للصندوق الرئيسي، وترجع اليومية صفر. متأكد؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('نعم، رحّل')),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    setState(() {
+      AppData.accountsList[mainIdx]['balance'] = (AppData.accountsList[mainIdx]['balance'] as int) + dailyBal;
+      AppData.accountsList[dailyIdx]['balance'] = 0;
+    });
+    await AppData.save();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم ترحيل $dailyBal ريال للرئيسي ✅')));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -105,6 +135,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
       appBar: AppBar(title: const Text('الحسابات', style: TextStyle(fontWeight: FontWeight.bold)), centerTitle: true, backgroundColor: Colors.white, foregroundColor: Colors.black, elevation: 0),
       floatingActionButton: FloatingActionButton.extended(onPressed: _addAccount, backgroundColor: Colors.blue.shade800, label: const Text('حساب جديد'), icon: const Icon(Icons.add)),
       body: Column(children: [
+        // زر الترحيل
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton.icon(onPressed: _transferDailyToMain, icon: const Icon(Icons.swap_horiz), label: const Text('ترحيل اليومية للصندوق الرئيسي', style: TextStyle(fontWeight: FontWeight.bold)), style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+        ),
         SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(12), child: Row(children: ['الكل', 'صندوق اليومية', 'صندوق رئيسي', 'بنك', 'مورد', 'عميل'].map((f) {
           final selected = _filter == f;
           return Padding(padding: const EdgeInsets.only(left: 8), child: ChoiceChip(label: Text(f), selected: selected, onSelected: (_) => setState(() => _filter = f), selectedColor: Colors.blue.shade800, labelStyle: TextStyle(color: selected ? Colors.white : Colors.black)));
